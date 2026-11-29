@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Extruder — 2D Polygon to 3D STL Modeler</title>
+    <link rel="stylesheet" href="extruder/styles.css">
+</head>
+<body>
+    <div class="app-layout">
+        <!-- Left Tool Panel & Lower-Left 3D Preview -->
+        <aside class="left-panel">
+            <div class="panel-top">
+                <header class="app-header">
+                    <div class="brand">
+                        <div class="brand-icon">E</div>
+                        <h1>Extruder</h1>
+                    </div>
+                    <div class="header-actions">
+                        <button id="undoBtn" class="icon-btn" title="Undo (Ctrl+Z)" disabled>↶</button>
+                        <button id="redoBtn" class="icon-btn" title="Redo (Ctrl+Y)" disabled>↷</button>
+                        <button id="clearCanvasBtn" class="icon-btn" title="New / Blank Canvas">New</button>
+                    </div>
+                </header>
+
+                <!-- Project Name -->
+                <section class="control-section">
+                    <span class="section-label">Project</span>
+                    <div class="project-row">
+                        <input id="projectNameInput" type="text" class="text-input" value="Untitled Extrusion" placeholder="Project name..." aria-label="Project name">
+                    </div>
+                </section>
+
+                <!-- Drawing Tools -->
+                <section class="control-section">
+                    <span class="section-label">Tools</span>
+                    <div class="tool-grid">
+                        <button id="penToolBtn" class="tool-btn active" title="Pen Tool for creating and editing polygon points">
+                            <span>✒️</span> Pen
+                        </button>
+                        <button id="panToolBtn" class="tool-btn" title="Pan Canvas (or hold Space / Middle-click)">
+                            <span>✋</span> Pan
+                        </button>
+                    </div>
+                    <div class="tool-hints">
+                        <ul>
+                            <li>• <strong>Click canvas:</strong> Add point to polygon</li>
+                            <li>• <strong>Click line:</strong> Subdivide line at point</li>
+                            <li>• <strong>Drag point:</strong> Move vertex position</li>
+                            <li>• <strong>Shift + Click point:</strong> Delete point</li>
+                        </ul>
+                    </div>
+                </section>
+
+                <!-- Grid & Snap Options -->
+                <section class="control-section">
+                    <span class="section-label">Grid &amp; Snapping</span>
+                    <label class="toggle-row" for="snapToGridToggle">
+                        <span>Snap to Grid</span>
+                        <input id="snapToGridToggle" type="checkbox" checked>
+                    </label>
+                    <div class="grid-presets-row">
+                        <span class="grid-presets-label">Zoom Grid Level:</span>
+                        <div class="preset-group">
+                            <button class="zoom-preset-btn active" data-grid-step="10" title="Default Zoom (10mm Grid)">10mm</button>
+                            <button class="zoom-preset-btn" data-grid-step="5" title="Zoom in to 5mm Grid">5mm</button>
+                            <button class="zoom-preset-btn" data-grid-step="1" title="Zoom in to 1mm Grid">1mm</button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Extrusion Settings & STL Export -->
+                <section class="control-section">
+                    <span class="section-label">Extrusion Height</span>
+                    <div class="slider-row">
+                        <input id="extrudeHeightSlider" type="range" min="1" max="200" step="1" value="20">
+                        <div class="number-input-wrap">
+                            <input id="extrudeHeightInput" type="number" min="0.5" max="1000" step="0.5" value="20" aria-label="Extrusion height in millimeters">
+                            <span>mm</span>
+                        </div>
+                    </div>
+
+                    <div class="stats-bar">
+                        <div class="stat-item">
+                            <span class="stat-label">Vertices</span>
+                            <span id="statsVertices" class="stat-value">0</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">Area</span>
+                            <span id="statsArea" class="stat-value">0.0 mm²</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">Volume</span>
+                            <span id="statsVolume" class="stat-value">0.00 cm³</span>
+                        </div>
+                    </div>
+
+                    <button id="exportStlBtn" class="export-btn" disabled>
+                        <span>⬇</span> Export STL
+                    </button>
+                </section>
+            </div>
+
+            <!-- Lower-Left 3D Lit Extrusion Rendering -->
+            <div class="preview-3d-dock" id="preview3dContainer">
+                <div class="preview-3d-header">
+                    <span class="preview-3d-title">3D Extrusion Preview</span>
+                    <div class="preview-3d-controls">
+                        <button id="toggleAutoRotateBtn" class="icon-btn active" title="Toggle Auto-Rotate">⟳</button>
+                        <button id="reset3dViewBtn" class="icon-btn" title="Reset 3D Camera">Reset</button>
+                    </div>
+                </div>
+                <canvas id="preview3dCanvas"></canvas>
+                <div class="preview-3d-hint">Drag to orbit • Scroll to zoom</div>
+            </div>
+        </aside>
+
+        <!-- Main 2D Drawing Canvas -->
+        <main class="canvas-workspace">
+            <div class="canvas-hud-top">
+                <div class="hud-pill-group">
+                    <div id="gridBadge" class="hud-badge" data-step="10">Grid: 10 mm</div>
+                    <div id="coordsBadge" class="hud-badge">X: 0.0 mm &nbsp; Y: 0.0 mm</div>
+                </div>
+                <div class="hud-pill-group">
+                    <button id="zoomOutBtn" class="icon-btn" title="Zoom Out">−</button>
+                    <button id="centerViewBtn" class="icon-btn" title="Reset View to Origin (10mm Grid)">Origin (0,0)</button>
+                    <button id="zoomInBtn" class="icon-btn" title="Zoom In">+</button>
+                </div>
+            </div>
+
+            <canvas id="drawingCanvas"></canvas>
+            <div id="statusToast" class="status-toast"></div>
+        </main>
+    </div>
+
+    <script src="extruder/geometry.js"></script>
+    <script src="extruder/renderer3d.js"></script>
+    <script src="extruder/app.js"></script>
+</body>
+</html>

@@ -1,7 +1,9 @@
 from ursina import *
+from ursina.shaders import lit_with_shadows_shader
 import random
 
 app = Ursina()
+Entity.default_shader = lit_with_shadows_shader
 
 # 1. Create the ground
 ground = Entity(model='plane', scale=50, color=color.dark_gray, texture='white_cube', texture_scale=(50, 50))
@@ -23,6 +25,10 @@ for _ in range(10):
 
 score = 0
 score_text = Text(text=f'Score: {score}', position=(-0.85, 0.45), scale=2)
+
+# 4. Add directional light with shadows
+sun = DirectionalLight(shadows=True, shadow_map_resolution=(2048, 2048))
+sun.look_at(Vec3(1, -1, 1))
 
 # Position camera behind and above the car
 camera.parent = player

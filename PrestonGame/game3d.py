@@ -6,10 +6,16 @@ app = Ursina()
 Entity.default_shader = lit_with_shadows_shader
 
 # 1. Create the ground
-ground = Entity(model='plane', scale=50, color=color.dark_gray, texture='white_cube', texture_scale=(50, 50))
+ground = Entity(model='plane', scale=50, color=color.dark_gray, texture='white_cube', texture_scale=(50, 50), collider='mesh')
 
 # 2. Create the player "car" with a box collider
-player = Entity(model='cube', color=color.azure, scale=(1.5, 0.8, 2.5), y=0.4, collider='box')
+start_position = Vec3(0, 0.4, 0)
+start_rotation = Vec3(0, 0, 0)
+player = Entity(model='cube', color=color.azure, scale=(1.5, 0.8, 2.5), position=start_position, rotation=start_rotation, collider='box')
+
+gravity = 25
+velocity_y = 0
+fall_limit = -20
 
 # 3. Spawn 10 collectible items randomly
 items = []
@@ -35,8 +41,14 @@ camera.parent = player
 camera.position = (0, 8, -18)
 camera.rotation_x = 20
 
+def respawn_player():
+    global velocity_y
+    player.position = Vec3(start_position)
+    player.rotation = Vec3(start_rotation)
+    velocity_y = 0
+
 def update():
-    global score
+    global score, velocity_y
     speed = 10 * time.dt
     turn_speed = 100 * time.dt
 
@@ -49,6 +61,19 @@ def update():
         player.rotation_y -= turn_speed
     if held_keys['d'] or held_keys['right arrow']:
         player.rotation_y += turn_speed
+
+    # Gravity and ground check
+    ground_ray = raycast(player.position, Vec3(0, -1, 0), distance=0.45, traverse_target=ground)
+    if ground_ray.hit and velocity_y <= 0:
+        player.y = ground_ray.world_point.y + player.scale_y / 2
+        velocity_y = 0
+    else:
+        velocity_y -= gravity * time.dt
+        player.y += velocity_y * time.dt
+
+    # Respawn if player falls below the world
+    if player.y < fall_limit:
+        respawn_player()
 
     # Check for item pickups
     for item in items[:]:
